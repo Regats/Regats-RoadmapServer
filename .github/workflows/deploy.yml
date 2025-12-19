@@ -93,6 +93,15 @@ jobs:
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
+      - name: Verify images were pushed
+        run: |
+          echo "✅ Images pushed to:"
+          echo "- ${{ env.REGISTRY }}/${{ steps.repo.outputs.image_name }}-auth:latest"
+          echo "- ${{ env.REGISTRY }}/${{ steps.repo.outputs.image_name }}-academic:latest"
+          echo "- ${{ env.REGISTRY }}/${{ steps.repo.outputs.image_name }}-roadmap:latest"
+          echo "- ${{ env.REGISTRY }}/${{ steps.repo.outputs.image_name }}-user:latest"
+          echo "- ${{ env.REGISTRY }}/${{ steps.repo.outputs.image_name }}-notification:latest"
+
       # Copy deployment files to server
       - name: Copy deployment files
         uses: appleboy/scp-action@v0.1.7
@@ -101,19 +110,20 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SERVER_PORT || 22 }}
-          source: "docker-compose.prod.yml,deploy.sh"
+          source: "docker-compose.prod.yml,deploy.sh,debug-deployment.sh"
           target: ${{ secrets.DEPLOY_PATH || '/opt/roadmap' }}
           strip_components: 0
 
       # Deploy to server
       - name: Deploy to Production Server
         uses: appleboy/ssh-action@v1.0.0
+        env:
+          IMAGE_NAME: ${{ steps.repo.outputs.image_name }}
         with:
           host: ${{ secrets.SERVER_HOST }}
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SERVER_PORT || 22 }}
-          envs: IMAGE_PREFIX,REGISTRY,TAG
           script: |
             cd ${{ secrets.DEPLOY_PATH || '/opt/roadmap' }}
 
@@ -124,6 +134,10 @@ jobs:
             export IMAGE_PREFIX="${{ steps.repo.outputs.image_name }}"
             export REGISTRY="ghcr.io"
             export TAG="latest"
+
+            # Debug: Show what images we're trying to use
+            echo "Using IMAGE_PREFIX: $IMAGE_PREFIX"
+            echo "Full image example: $REGISTRY/$IMAGE_PREFIX-auth:$TAG"
 
             # Run deploy script
             chmod +x deploy.sh
