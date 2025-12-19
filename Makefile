@@ -1,4 +1,4 @@
-.PHONY: help setup start stop restart logs clean build test health
+.PHONY: help setup start stop restart logs clean build test health seed seed-auth seed-academic seed-user seed-roadmap seed-notif
 
 help:
 	@echo "RoadMap Microservices - Available Commands"
@@ -17,6 +17,14 @@ help:
 	@echo "make clean      - Remove all containers and volumes"
 	@echo "make build      - Build all services"
 	@echo "make test       - Run tests (future)"
+	@echo ""
+	@echo "Database Seeding:"
+	@echo "make seed       - Seed all databases with mock data"
+	@echo "make seed-auth  - Seed only auth database"
+	@echo "make seed-academic - Seed only academic database"
+	@echo "make seed-user  - Seed only user database"
+	@echo "make seed-roadmap  - Seed only roadmap database"
+	@echo "make seed-notif - Seed only notification database"
 
 setup:
 	@echo "Creating environment files..."
@@ -79,3 +87,28 @@ build:
 
 test:
 	@echo "Running tests (not implemented yet)..."
+
+seed:
+	@echo "Seeding all databases with mock data..."
+	@chmod +x seed-all.sh
+	@./seed-all.sh
+
+seed-auth:
+	@echo "Seeding auth database..."
+	@cd auth-service/seed && go run seed.go
+
+seed-academic:
+	@echo "Seeding academic database..."
+	@cd academic-service/seed && go run seed.go
+
+seed-user:
+	@echo "Seeding user database..."
+	@cd user-service/seed && go run seed.go
+
+seed-roadmap:
+	@echo "Seeding roadmap database..."
+	@cd roadmap-service/seed && go run seed.go
+
+seed-notif:
+	@echo "Seeding notification database..."
+	@cd notification-service/seed && go run seed.go
