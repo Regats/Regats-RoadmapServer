@@ -4,6 +4,7 @@ import (
 	"encoding/json"
 	"fmt"
 	"log"
+	"os"
 
 	"roadmap-service/database"
 	"roadmap-service/models"
@@ -18,8 +19,15 @@ func main() {
 		log.Println("Warning: .env file not found, using environment variables")
 	}
 
+	// Get database configuration
+	dbHost := getEnv("DB_HOST", "localhost")
+	dbPort := getEnv("DB_PORT", "5432")
+	dbUser := getEnv("DB_USER", "postgres")
+	dbPassword := getEnv("DB_PASSWORD", "postgres")
+	dbName := getEnv("DB_NAME", "roadmap_db")
+
 	// Connect to database
-	if err := database.Connect(); err != nil {
+	if err := database.Connect(dbHost, dbPort, dbUser, dbPassword, dbName); err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
 
@@ -434,4 +442,11 @@ func createNodesForRoadmap4(roadmapID uint64) {
 			fmt.Printf("    ✓ Created node %d for roadmap %d\n", i+1, roadmapID)
 		}
 	}
+}
+
+func getEnv(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
 }

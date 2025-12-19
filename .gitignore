@@ -1,0 +1,55 @@
+# Environment files
+.env
+.env.*
+!.env.example
+!.env.production.example
+
+# Backups
+backups/
+*.sql
+*.dump
+*.tar.gz
+
+# Logs
+*.log
+logs/
+
+# Docker
+docker-compose.override.yml
+
+# Go
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+*.out
+vendor/
+go.work
+
+# IDE
+.idea/
+.vscode/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Certificates
+certs/
+*.pem
+*.key
+*.crt
+
+# Temporary files
+tmp/
+temp/
+*.tmp
+
+# Coverage
+coverage.out
+*.coverprofile

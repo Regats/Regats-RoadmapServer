@@ -1,4 +1,4 @@
-.PHONY: help setup start stop restart logs clean build test health seed seed-auth seed-academic seed-user seed-roadmap seed-notif
+.PHONY: help setup start stop restart logs clean build test health seed seed-auth seed-academic seed-user seed-roadmap seed-notif deploy pre-commit-check
 
 help:
 	@echo "RoadMap Microservices - Available Commands"
@@ -25,6 +25,10 @@ help:
 	@echo "make seed-user  - Seed only user database"
 	@echo "make seed-roadmap  - Seed only roadmap database"
 	@echo "make seed-notif - Seed only notification database"
+	@echo ""
+	@echo "CI/CD & Deployment:"
+	@echo "make deploy     - Deploy to production server (run on server)"
+	@echo "make pre-commit - Run pre-commit checks before pushing"
 
 setup:
 	@echo "Creating environment files..."
@@ -90,8 +94,8 @@ test:
 
 seed:
 	@echo "Seeding all databases with mock data..."
-	@chmod +x seed-all.sh
-	@./seed-all.sh
+	@chmod +x seed-docker.sh
+	@./seed-docker.sh
 
 seed-auth:
 	@echo "Seeding auth database..."
@@ -112,3 +116,13 @@ seed-roadmap:
 seed-notif:
 	@echo "Seeding notification database..."
 	@cd notification-service/seed && go run seed.go
+
+deploy:
+	@echo "Deploying to production server..."
+	@chmod +x deploy.sh
+	@./deploy.sh
+
+pre-commit:
+	@echo "Running pre-commit checks..."
+	@chmod +x pre-commit-check.sh
+	@./pre-commit-check.sh

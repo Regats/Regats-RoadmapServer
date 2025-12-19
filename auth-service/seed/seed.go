@@ -17,8 +17,15 @@ func main() {
 		log.Println("Warning: .env file not found, using environment variables")
 	}
 
+	// Get database configuration
+	dbHost := getEnv("DB_HOST", "localhost")
+	dbPort := getEnv("DB_PORT", "5432")
+	dbUser := getEnv("DB_USER", "postgres")
+	dbPassword := getEnv("DB_PASSWORD", "postgres")
+	dbName := getEnv("DB_NAME", "auth_db")
+
 	// Connect to database
-	if err := database.Connect(); err != nil {
+	if err := database.Connect(dbHost, dbPort, dbUser, dbPassword, dbName); err != nil {
 		log.Fatalf("Failed to connect to database: %v", err)
 	}
 
@@ -104,4 +111,11 @@ func seedUsers() {
 	fmt.Println("  Admin:   admin@tpu.ru / admin123")
 	fmt.Println("  Tutor:   ivanov.tutor@tpu.ru / tutor123")
 	fmt.Println("  Student: student1@tpu.ru / student123")
+}
+
+func getEnv(key, defaultValue string) string {
+	if value := os.Getenv(key); value != "" {
+		return value
+	}
+	return defaultValue
 }
