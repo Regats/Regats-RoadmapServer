@@ -18,6 +18,12 @@ echo "======================================"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="${PROJECT_DIR}/backups"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
+COMPOSE_FILE="${PROJECT_DIR}/docker-compose.prod.yml"
+
+# Export environment variables for docker-compose
+export REGISTRY="${REGISTRY:-ghcr.io}"
+export IMAGE_PREFIX="${IMAGE_PREFIX}"
+export TAG="${TAG:-latest}"
 
 # Create backup directory if it doesn't exist
 mkdir -p "${BACKUP_DIR}"
@@ -48,19 +54,22 @@ if ! command -v docker compose &> /dev/null; then
 fi
 
 log "Checking current deployment status..."
-docker compose ps
+log "Using compose file: ${COMPOSE_FILE}"
+log "Registry: ${REGISTRY}"
+log "Image prefix: ${IMAGE_PREFIX}"
+docker compose -f "${COMPOSE_FILE}" ps
 
 # Backup current database volumes (optional but recommended)
 log "Creating database backup..."
 BACKUP_FILE="${BACKUP_DIR}/db_backup_${TIMESTAMP}.tar.gz"
 
-if docker compose ps | grep -q "Up"; then
+if docker compose -f "${COMPOSE_FILE}" ps | grep -q "Up"; then
     warning "Backing up databases..."
-    docker compose exec -T postgres-auth pg_dumpall -U postgres > "${BACKUP_DIR}/auth_${TIMESTAMP}.sql" || true
-    docker compose exec -T postgres-academic pg_dumpall -U postgres > "${BACKUP_DIR}/academic_${TIMESTAMP}.sql" || true
-    docker compose exec -T postgres-roadmap pg_dumpall -U postgres > "${BACKUP_DIR}/roadmap_${TIMESTAMP}.sql" || true
-    docker compose exec -T postgres-user pg_dumpall -U postgres > "${BACKUP_DIR}/user_${TIMESTAMP}.sql" || true
-    docker compose exec -T postgres-notification pg_dumpall -U postgres > "${BACKUP_DIR}/notification_${TIMESTAMP}.sql" || true
+    docker compose -f "${COMPOSE_FILE}" exec -T postgres-auth pg_dumpall -U postgres > "${BACKUP_DIR}/auth_${TIMESTAMP}.sql" || true
+    docker compose -f "${COMPOSE_FILE}" exec -T postgres-academic pg_dumpall -U postgres > "${BACKUP_DIR}/academic_${TIMESTAMP}.sql" || true
+    docker compose -f "${COMPOSE_FILE}" exec -T postgres-roadmap pg_dumpall -U postgres > "${BACKUP_DIR}/roadmap_${TIMESTAMP}.sql" || true
+    docker compose -f "${COMPOSE_FILE}" exec -T postgres-user pg_dumpall -U postgres > "${BACKUP_DIR}/user_${TIMESTAMP}.sql" || true
+    docker compose -f "${COMPOSE_FILE}" exec -T postgres-notification pg_dumpall -U postgres > "${BACKUP_DIR}/notification_${TIMESTAMP}.sql" || true
 
     tar -czf "${BACKUP_FILE}" "${BACKUP_DIR}"/*.sql 2>/dev/null || true
     rm -f "${BACKUP_DIR}"/*.sql
@@ -72,15 +81,15 @@ fi
 
 # Pull latest images
 log "Pulling latest Docker images..."
-docker compose pull
+docker compose -f "${COMPOSE_FILE}" pull
 
 # Stop old containers (with graceful shutdown)
 log "Stopping old containers..."
-docker compose down --remove-orphans
+docker compose -f "${COMPOSE_FILE}" down --remove-orphans
 
 # Start new containers
 log "Starting new containers..."
-docker compose up -d
+docker compose -f "${COMPOSE_FILE}" up -d
 
 # Wait for services to be healthy
 log "Waiting for services to be ready..."
@@ -88,11 +97,11 @@ sleep 10
 
 # Check if all services are running
 log "Verifying deployment..."
-if docker compose ps | grep -q "Up"; then
+if docker compose -f "${COMPOSE_FILE}" ps | grep -q "Up"; then
     log "✅ Services are running"
 else
     error "❌ Some services failed to start"
-    docker compose logs --tail=50
+    docker compose -f "${COMPOSE_FILE}" logs --tail=50
     exit 1
 fi
 
@@ -130,10 +139,10 @@ find "${BACKUP_DIR}" -name "db_backup_*.tar.gz" -mtime +7 -delete
 echo "======================================"
 if [ $HEALTH_CHECK_FAILED -eq 0 ]; then
     log "🎉 Deployment completed successfully!"
-    docker compose ps
+    docker compose -f "${COMPOSE_FILE}" ps
     exit 0
 else
     error "⚠️  Deployment completed with warnings"
-    docker compose logs --tail=100
+    docker compose -f "${COMPOSE_FILE}" logs --tail=100
     exit 1
 fi
