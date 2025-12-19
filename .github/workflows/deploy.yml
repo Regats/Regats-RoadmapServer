@@ -19,6 +19,14 @@ jobs:
       - name: Checkout code
         uses: actions/checkout@v4
 
+      - name: Set lowercase repository owner
+        id: repo
+        run: |
+          echo "owner_lc=${OWNER,,}" >> $GITHUB_OUTPUT
+          echo "image_name=${OWNER,,}/regats-roadmapserver" >> $GITHUB_OUTPUT
+        env:
+          OWNER: ${{ github.repository_owner }}
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v3
 
@@ -33,7 +41,7 @@ jobs:
         id: meta
         uses: docker/metadata-action@v5
         with:
-          images: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}
+          images: ${{ env.REGISTRY }}/${{ steps.repo.outputs.image_name }}
           tags: |
             type=ref,event=branch
             type=sha,prefix={{branch}}-
@@ -45,7 +53,7 @@ jobs:
         with:
           context: ./auth-service
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-auth:latest
+          tags: ${{ env.REGISTRY }}/${{ steps.repo.outputs.image_name }}-auth:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -54,7 +62,7 @@ jobs:
         with:
           context: ./academic-service
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-academic:latest
+          tags: ${{ env.REGISTRY }}/${{ steps.repo.outputs.image_name }}-academic:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -63,7 +71,7 @@ jobs:
         with:
           context: ./roadmap-service
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-roadmap:latest
+          tags: ${{ env.REGISTRY }}/${{ steps.repo.outputs.image_name }}-roadmap:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -72,7 +80,7 @@ jobs:
         with:
           context: ./user-service
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-user:latest
+          tags: ${{ env.REGISTRY }}/${{ steps.repo.outputs.image_name }}-user:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
@@ -81,7 +89,7 @@ jobs:
         with:
           context: ./notification-service
           push: true
-          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_PREFIX }}-notification:latest
+          tags: ${{ env.REGISTRY }}/${{ steps.repo.outputs.image_name }}-notification:latest
           cache-from: type=gha
           cache-to: type=gha,mode=max
 
