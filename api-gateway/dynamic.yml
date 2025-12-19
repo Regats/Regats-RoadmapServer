@@ -1,0 +1,87 @@
+http:
+  routers:
+    auth-service:
+      rule: "PathPrefix(`/api/auth`)"
+      service: auth-service
+      entryPoints:
+        - web
+      middlewares:
+        - cors-headers
+
+    academic-service:
+      rule: "PathPrefix(`/api/subjects`) || PathPrefix(`/api/specializations`) || PathPrefix(`/api/training-directions`) || PathPrefix(`/api/relation-types`)"
+      service: academic-service
+      entryPoints:
+        - web
+      middlewares:
+        - cors-headers
+
+    roadmap-service:
+      rule: "PathPrefix(`/api/roadmaps`) || PathPrefix(`/ws/roadmap`)"
+      service: roadmap-service
+      entryPoints:
+        - web
+      middlewares:
+        - cors-headers
+
+    user-service:
+      rule: "PathPrefix(`/api/students`) || PathPrefix(`/api/tutors`) || PathPrefix(`/api/groups`)"
+      service: user-service
+      entryPoints:
+        - web
+      middlewares:
+        - cors-headers
+
+    notification-service:
+      rule: "PathPrefix(`/api/notifications`) || PathPrefix(`/api/events`) || PathPrefix(`/api/email`)"
+      service: notification-service
+      entryPoints:
+        - web
+      middlewares:
+        - cors-headers
+
+  services:
+    auth-service:
+      loadBalancer:
+        servers:
+          - url: "http://auth-service:8081"
+
+    academic-service:
+      loadBalancer:
+        servers:
+          - url: "http://academic-service:8082"
+
+    roadmap-service:
+      loadBalancer:
+        servers:
+          - url: "http://roadmap-service:8083"
+
+    user-service:
+      loadBalancer:
+        servers:
+          - url: "http://user-service:8084"
+
+    notification-service:
+      loadBalancer:
+        servers:
+          - url: "http://notification-service:8085"
+
+  middlewares:
+    cors-headers:
+      headers:
+        accessControlAllowMethods:
+          - GET
+          - POST
+          - PUT
+          - DELETE
+          - OPTIONS
+        accessControlAllowOriginList:
+          - "http://localhost:5173"
+          - "http://localhost:5174"
+          - "http://localhost:5175"
+          - "https://localhost:5173"
+        accessControlAllowHeaders:
+          - "*"
+        accessControlAllowCredentials: true
+        accessControlMaxAge: 100
+        addVaryHeader: true
