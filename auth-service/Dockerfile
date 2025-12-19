@@ -20,7 +20,6 @@ RUN apk --no-cache add ca-certificates
 WORKDIR /root/
 
 COPY --from=builder /app/auth-service .
-COPY --from=builder /app/.env.example .env
 
 EXPOSE 8081
 
