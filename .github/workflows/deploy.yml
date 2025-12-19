@@ -9,7 +9,7 @@ on:
 
 env:
   REGISTRY: ghcr.io
-  IMAGE_PREFIX: ${{ github.repository_owner }}/roadmap
+  IMAGE_PREFIX: ${{ github.repository_owner }}/Regats-RoadmapServer
 
 jobs:
   build-and-deploy:
