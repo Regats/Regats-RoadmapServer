@@ -18,7 +18,7 @@ echo "======================================"
 PROJECT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 BACKUP_DIR="${PROJECT_DIR}/backups"
 TIMESTAMP=$(date +%Y%m%d_%H%M%S)
-COMPOSE_FILE="${PROJECT_DIR}/docker-compose.prod.yml"
+COMPOSE_FILE="${PROJECT_DIR}/docker-compose.yml"
 
 # Export environment variables for docker-compose
 export REGISTRY="${REGISTRY:-ghcr.io}"

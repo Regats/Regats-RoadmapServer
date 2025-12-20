@@ -1,8 +1,8 @@
 # Environment files
-.env
-.env.*
-!.env.example
-!.env.production.example
+# Note: .env.production is tracked in git (private repo)
+.env.local
+.env.*.local
+!.env.production
 
 # Backups
 backups/

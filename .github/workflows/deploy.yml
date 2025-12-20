@@ -110,7 +110,7 @@ jobs:
           username: ${{ secrets.SERVER_USER }}
           key: ${{ secrets.SSH_PRIVATE_KEY }}
           port: ${{ secrets.SERVER_PORT || 22 }}
-          source: "docker-compose.prod.yml,deploy.sh,debug-deployment.sh"
+          source: "docker-compose.yml,deploy.sh,.env.production,api-gateway"
           target: ${{ secrets.DEPLOY_PATH || '/opt/roadmap' }}
           strip_components: 0
 
@@ -126,6 +126,12 @@ jobs:
           port: ${{ secrets.SERVER_PORT || 22 }}
           script: |
             cd ${{ secrets.DEPLOY_PATH || '/opt/roadmap' }}
+
+            # Rename .env.production to .env for docker-compose
+            if [ -f .env.production ]; then
+              cp .env.production .env
+              echo "Environment file prepared"
+            fi
 
             # Login to GitHub Container Registry
             echo "${{ secrets.GITHUB_TOKEN }}" | docker login ghcr.io -u ${{ github.actor }} --password-stdin
@@ -152,7 +158,7 @@ jobs:
           port: ${{ secrets.SERVER_PORT || 22 }}
           script: |
             cd ${{ secrets.DEPLOY_PATH || '/opt/roadmap' }}
-            docker compose -f docker-compose.prod.yml ps
+            docker compose ps
 
             # Check health of services
             sleep 10
