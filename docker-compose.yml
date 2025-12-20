@@ -202,6 +202,11 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.auth.rule=PathPrefix(`/api/auth`)"
+      - "traefik.http.routers.auth.entrypoints=web"
+      - "traefik.http.services.auth.loadbalancer.server.port=8081"
 
   academic-service:
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-academic:${TAG:-latest}
@@ -230,6 +235,11 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.academic.rule=PathPrefix(`/api/subjects`) || PathPrefix(`/api/specializations`) || PathPrefix(`/api/training-directions`) || PathPrefix(`/api/relation-types`)"
+      - "traefik.http.routers.academic.entrypoints=web"
+      - "traefik.http.services.academic.loadbalancer.server.port=8082"
 
   roadmap-service:
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-roadmap:${TAG:-latest}
@@ -260,6 +270,11 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.roadmap.rule=PathPrefix(`/api/roadmaps`) || PathPrefix(`/ws/roadmap`)"
+      - "traefik.http.routers.roadmap.entrypoints=web"
+      - "traefik.http.services.roadmap.loadbalancer.server.port=8083"
 
   user-service:
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-user:${TAG:-latest}
@@ -284,6 +299,11 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.user.rule=PathPrefix(`/api/students`) || PathPrefix(`/api/tutors`) || PathPrefix(`/api/groups`)"
+      - "traefik.http.routers.user.entrypoints=web"
+      - "traefik.http.services.user.loadbalancer.server.port=8084"
 
   notification-service:
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-notification:${TAG:-latest}
@@ -318,3 +338,8 @@ services:
       interval: 30s
       timeout: 10s
       retries: 3
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.routers.notification.rule=PathPrefix(`/api/notifications`) || PathPrefix(`/api/events`) || PathPrefix(`/api/email`)"
+      - "traefik.http.routers.notification.entrypoints=web"
+      - "traefik.http.services.notification.loadbalancer.server.port=8085"

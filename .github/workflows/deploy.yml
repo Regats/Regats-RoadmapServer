@@ -113,6 +113,8 @@ jobs:
           source: "docker-compose.yml,deploy.sh,.env.production,api-gateway"
           target: ${{ secrets.DEPLOY_PATH || '/opt/roadmap' }}
           strip_components: 0
+          overwrite: true
+          rm: true
 
       # Deploy to server
       - name: Deploy to Production Server
