@@ -7,7 +7,6 @@ http:
         - web
       middlewares:
         - cors-headers
-        - strip-auth
 
     academic-service:
       rule: "PathPrefix(`/api/subjects`) || PathPrefix(`/api/specializations`) || PathPrefix(`/api/training-directions`) || PathPrefix(`/api/relation-types`)"
@@ -16,7 +15,6 @@ http:
         - web
       middlewares:
         - cors-headers
-        - strip-subjects
 
     roadmap-service:
       rule: "PathPrefix(`/api/roadmaps`) || PathPrefix(`/ws/roadmap`)"
@@ -25,7 +23,6 @@ http:
         - web
       middlewares:
         - cors-headers
-        - strip-roadmaps
 
     user-service:
       rule: "PathPrefix(`/api/students`) || PathPrefix(`/api/tutors`) || PathPrefix(`/api/groups`)"
@@ -34,7 +31,6 @@ http:
         - web
       middlewares:
         - cors-headers
-        - strip-students
 
     notification-service:
       rule: "PathPrefix(`/api/notifications`) || PathPrefix(`/api/events`) || PathPrefix(`/api/email`)"
@@ -43,7 +39,6 @@ http:
         - web
       middlewares:
         - cors-headers
-        - strip-notifications
 
   services:
     auth-service:
@@ -90,35 +85,3 @@ http:
         accessControlAllowCredentials: true
         accessControlMaxAge: 100
         addVaryHeader: true
-
-    strip-auth:
-      stripPrefix:
-        prefixes:
-          - "/api/auth"
-
-    strip-subjects:
-      stripPrefix:
-        prefixes:
-          - "/api/subjects"
-          - "/api/specializations"
-          - "/api/training-directions"
-          - "/api/relation-types"
-
-    strip-roadmaps:
-      stripPrefix:
-        prefixes:
-          - "/api/roadmaps"
-
-    strip-students:
-      stripPrefix:
-        prefixes:
-          - "/api/students"
-          - "/api/tutors"
-          - "/api/groups"
-
-    strip-notifications:
-      stripPrefix:
-        prefixes:
-          - "/api/notifications"
-          - "/api/events"
-          - "/api/email"

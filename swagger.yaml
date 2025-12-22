@@ -1,0 +1,1789 @@
+openapi: 3.0.3
+info:
+  title: RoadMap Microservices API
+  description: |
+    Comprehensive API documentation for the Educational RoadMap microservices platform.
+
+    **Architecture:** 5 microservices behind Traefik API Gateway
+
+    **Services:**
+    - Auth Service (8081) - JWT authentication & user management
+    - Academic Service (8082) - Subjects, specializations, training directions
+    - Roadmap Service (8083) - Roadmap CRUD & WebSocket collaboration
+    - User Service (8084) - Students, tutors, groups management
+    - Notification Service (8085) - Notifications, events, email
+
+    **Base URL:** All requests go through Traefik on port 80
+
+    **Authentication:** Most endpoints require JWT token in Authorization header:
+    ```
+    Authorization: Bearer <token>
+    ```
+
+    **Test Credentials:**
+    - Admin: admin@tpu.ru / admin123
+    - Tutor: ivanov.tutor@tpu.ru / tutor123
+    - Student: student1@tpu.ru / student123
+  version: 1.0.0
+  contact:
+    name: API Support
+    email: support@tpu.ru
+  license:
+    name: MIT
+    url: https://opensource.org/licenses/MIT
+
+servers:
+  - url: http://localhost
+    description: Local development server (via Traefik)
+  - url: http://your-production-domain.com
+    description: Production server
+
+tags:
+  - name: Authentication
+    description: User authentication and authorization
+  - name: Subjects
+    description: Academic subjects management
+  - name: Specializations
+    description: Specializations and training directions
+  - name: Training Directions
+    description: Educational programs
+  - name: Relation Types
+    description: Subject-specialization relation types
+  - name: Roadmaps
+    description: Roadmap CRUD operations
+  - name: WebSocket
+    description: Real-time collaboration via WebSocket
+  - name: Students
+    description: Student management
+  - name: Tutors
+    description: Tutor management
+  - name: Groups
+    description: Study groups
+  - name: Notifications
+    description: User notifications
+  - name: Events
+    description: System events logging
+  - name: Email
+    description: Email sending and logs
+  - name: Health
+    description: Service health checks
+
+paths:
+  # ==================== AUTHENTICATION SERVICE ====================
+  /api/auth/register:
+    post:
+      tags: [Authentication]
+      summary: Register new user
+      description: Creates a new user account with hashed password and returns JWT token
+      operationId: registerUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RegisterRequest'
+            examples:
+              student:
+                summary: Register as student
+                value:
+                  email: newstudent@tpu.ru
+                  password: securepass123
+                  role: student
+              tutor:
+                summary: Register as tutor
+                value:
+                  email: newtutor@tpu.ru
+                  password: securepass123
+                  role: tutor
+      responses:
+        '201':
+          description: User created successfully
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          description: Invalid request body
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+        '409':
+          description: User already exists
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: User with this email already exists
+
+  /api/auth/login:
+    post:
+      tags: [Authentication]
+      summary: Login user
+      description: Authenticate user with email and password, returns JWT token valid for 24 hours
+      operationId: loginUser
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+            example:
+              email: admin@tpu.ru
+              password: admin123
+      responses:
+        '200':
+          description: Login successful
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TokenResponse'
+        '400':
+          description: Invalid request
+        '401':
+          description: Invalid credentials
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Invalid credentials
+        '403':
+          description: Account disabled
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+              example:
+                error: Account is disabled
+
+  /api/auth/validate:
+    post:
+      tags: [Authentication]
+      summary: Validate JWT token
+      description: Verifies token validity and returns user claims
+      operationId: validateToken
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: Token is valid
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  valid:
+                    type: boolean
+                    example: true
+                  user_id:
+                    type: integer
+                    example: 1
+                  email:
+                    type: string
+                    example: admin@tpu.ru
+                  role:
+                    type: string
+                    example: admin
+        '401':
+          description: Invalid or expired token
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/auth/profile:
+    get:
+      tags: [Authentication]
+      summary: Get user profile
+      description: Returns authenticated user's profile information
+      operationId: getUserProfile
+      security:
+        - BearerAuth: []
+      responses:
+        '200':
+          description: User profile
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/User'
+        '401':
+          description: Unauthorized
+        '404':
+          description: User not found
+
+  # ==================== ACADEMIC SERVICE ====================
+  /api/subjects:
+    get:
+      tags: [Subjects]
+      summary: Get all subjects
+      description: Returns list of all academic subjects
+      operationId: getAllSubjects
+      responses:
+        '200':
+          description: List of subjects
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Subject'
+    post:
+      tags: [Subjects]
+      summary: Create subject
+      description: Creates a new academic subject
+      operationId: createSubject
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubjectInput'
+            example:
+              name: Cloud Architecture
+      responses:
+        '201':
+          description: Subject created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subject'
+        '400':
+          description: Invalid input
+
+  /api/subjects/{id}:
+    get:
+      tags: [Subjects]
+      summary: Get subject by ID
+      operationId: getSubjectById
+      parameters:
+        - $ref: '#/components/parameters/SubjectId'
+      responses:
+        '200':
+          description: Subject details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subject'
+        '404':
+          description: Subject not found
+    put:
+      tags: [Subjects]
+      summary: Update subject
+      operationId: updateSubject
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SubjectId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SubjectInput'
+      responses:
+        '200':
+          description: Subject updated
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Subject'
+        '404':
+          description: Subject not found
+    delete:
+      tags: [Subjects]
+      summary: Delete subject
+      operationId: deleteSubject
+      security:
+        - BearerAuth: []
+      parameters:
+        - $ref: '#/components/parameters/SubjectId'
+      responses:
+        '204':
+          description: Subject deleted
+        '404':
+          description: Subject not found
+
+  /api/specializations:
+    get:
+      tags: [Specializations]
+      summary: Get all specializations
+      description: Returns list of all specializations with their training directions
+      operationId: getAllSpecializations
+      responses:
+        '200':
+          description: List of specializations
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Specialization'
+    post:
+      tags: [Specializations]
+      summary: Create specialization
+      operationId: createSpecialization
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpecializationInput'
+            example:
+              name: Cloud Native Development
+              training_direction_id: 2
+      responses:
+        '201':
+          description: Specialization created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Specialization'
+
+  /api/specializations/{id}:
+    get:
+      tags: [Specializations]
+      summary: Get specialization by ID
+      operationId: getSpecializationById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Specialization details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Specialization'
+        '404':
+          description: Specialization not found
+    put:
+      tags: [Specializations]
+      summary: Update specialization
+      operationId: updateSpecialization
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SpecializationInput'
+      responses:
+        '200':
+          description: Updated
+    delete:
+      tags: [Specializations]
+      summary: Delete specialization
+      operationId: deleteSpecialization
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Deleted
+
+  /api/training-directions:
+    get:
+      tags: [Training Directions]
+      summary: Get all training directions
+      description: Returns educational programs with qualification levels
+      operationId: getAllTrainingDirections
+      responses:
+        '200':
+          description: List of training directions
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/TrainingDirection'
+    post:
+      tags: [Training Directions]
+      summary: Create training direction
+      operationId: createTrainingDirection
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainingDirectionInput'
+      responses:
+        '201':
+          description: Created
+
+  /api/training-directions/{id}:
+    get:
+      tags: [Training Directions]
+      summary: Get training direction by ID
+      operationId: getTrainingDirectionById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Training direction details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TrainingDirection'
+    put:
+      tags: [Training Directions]
+      summary: Update training direction
+      operationId: updateTrainingDirection
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TrainingDirectionInput'
+      responses:
+        '200':
+          description: Updated
+    delete:
+      tags: [Training Directions]
+      summary: Delete training direction
+      operationId: deleteTrainingDirection
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Deleted
+
+  /api/relation-types:
+    get:
+      tags: [Relation Types]
+      summary: Get all relation types
+      description: Returns types of subject-specialization relations (CORE, ELECTIVE, etc.)
+      operationId: getAllRelationTypes
+      responses:
+        '200':
+          description: List of relation types
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/RelationType'
+    post:
+      tags: [Relation Types]
+      summary: Create relation type
+      operationId: createRelationType
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RelationTypeInput'
+            example:
+              code: ELECTIVE
+              name: Дисциплина по выбору
+      responses:
+        '201':
+          description: Created
+
+  /api/relation-types/{id}:
+    get:
+      tags: [Relation Types]
+      summary: Get relation type by ID
+      operationId: getRelationTypeById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Relation type details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RelationType'
+
+  # ==================== ROADMAP SERVICE ====================
+  /api/roadmaps:
+    get:
+      tags: [Roadmaps]
+      summary: Get all roadmaps
+      description: Returns list of roadmaps, optionally filtered by specialization
+      operationId: getAllRoadmaps
+      parameters:
+        - name: specialization_id
+          in: query
+          description: Filter by specialization ID
+          schema:
+            type: integer
+            format: int64
+          example: 1
+      responses:
+        '200':
+          description: List of roadmaps
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Roadmap'
+    post:
+      tags: [Roadmaps]
+      summary: Create roadmap
+      description: Creates a new roadmap with initial version 1
+      operationId: createRoadmap
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoadmapInput'
+            example:
+              specialization_id: 1
+              title: Software Development Roadmap 2024
+              description: Complete path for software developers
+      responses:
+        '201':
+          description: Roadmap created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Roadmap'
+
+  /api/roadmaps/{id}:
+    get:
+      tags: [Roadmaps]
+      summary: Get roadmap by ID
+      description: Returns roadmap with all nodes (Preloaded)
+      operationId: getRoadmapById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+            format: int64
+      responses:
+        '200':
+          description: Roadmap with nodes
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/RoadmapWithNodes'
+        '404':
+          description: Roadmap not found
+    put:
+      tags: [Roadmaps]
+      summary: Update roadmap
+      description: Updates roadmap and auto-increments version
+      operationId: updateRoadmap
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/RoadmapInput'
+      responses:
+        '200':
+          description: Updated (version incremented)
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Roadmap'
+    delete:
+      tags: [Roadmaps]
+      summary: Delete roadmap
+      operationId: deleteRoadmap
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Deleted
+
+  /api/roadmaps/{id}/publish:
+    post:
+      tags: [Roadmaps]
+      summary: Publish roadmap
+      description: Marks roadmap as published (is_published = true)
+      operationId: publishRoadmap
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Roadmap published
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Roadmap'
+
+  /ws/roadmap/{id}:
+    get:
+      tags: [WebSocket]
+      summary: WebSocket for real-time collaboration
+      description: |
+        Establishes WebSocket connection for real-time roadmap updates.
+
+        **Protocol:** WebSocket upgrade from HTTP
+
+        **Usage:**
+        ```javascript
+        const ws = new WebSocket('ws://localhost/ws/roadmap/1');
+        ws.onmessage = (event) => {
+          console.log('Roadmap update:', event.data);
+        };
+        ws.send(JSON.stringify({ action: 'update', data: {...} }));
+        ```
+      operationId: roadmapWebSocket
+      parameters:
+        - name: id
+          in: path
+          description: Roadmap ID
+          required: true
+          schema:
+            type: integer
+      responses:
+        '101':
+          description: Switching Protocols (WebSocket established)
+        '400':
+          description: Bad Request (not a WebSocket upgrade)
+        '404':
+          description: Roadmap not found
+
+  # ==================== USER SERVICE ====================
+  /api/students:
+    get:
+      tags: [Students]
+      summary: Get all students
+      description: Returns list of students with BaseUser and Group preloaded
+      operationId: getAllStudents
+      responses:
+        '200':
+          description: List of students
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Student'
+    post:
+      tags: [Students]
+      summary: Create student
+      operationId: createStudent
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentInput'
+      responses:
+        '201':
+          description: Student created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+
+  /api/students/{uuid}:
+    get:
+      tags: [Students]
+      summary: Get student by UUID
+      operationId: getStudentByUuid
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+          example: 550e8400-e29b-41d4-a716-446655440000
+      responses:
+        '200':
+          description: Student details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Student'
+        '404':
+          description: Student not found
+    put:
+      tags: [Students]
+      summary: Update student
+      operationId: updateStudent
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StudentInput'
+      responses:
+        '200':
+          description: Updated
+    delete:
+      tags: [Students]
+      summary: Delete student
+      operationId: deleteStudent
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted
+
+  /api/tutors:
+    get:
+      tags: [Tutors]
+      summary: Get all tutors
+      description: Returns list of tutors with BaseUser preloaded
+      operationId: getAllTutors
+      responses:
+        '200':
+          description: List of tutors
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Tutor'
+    post:
+      tags: [Tutors]
+      summary: Create tutor
+      operationId: createTutor
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TutorInput'
+      responses:
+        '201':
+          description: Created
+
+  /api/tutors/{uuid}:
+    get:
+      tags: [Tutors]
+      summary: Get tutor by UUID
+      operationId: getTutorByUuid
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '200':
+          description: Tutor details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Tutor'
+    put:
+      tags: [Tutors]
+      summary: Update tutor
+      operationId: updateTutor
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/TutorInput'
+      responses:
+        '200':
+          description: Updated
+    delete:
+      tags: [Tutors]
+      summary: Delete tutor
+      operationId: deleteTutor
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: uuid
+          in: path
+          required: true
+          schema:
+            type: string
+            format: uuid
+      responses:
+        '204':
+          description: Deleted
+
+  /api/groups:
+    get:
+      tags: [Groups]
+      summary: Get all groups
+      description: Returns list of study groups
+      operationId: getAllGroups
+      responses:
+        '200':
+          description: List of groups
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Group'
+    post:
+      tags: [Groups]
+      summary: Create group
+      operationId: createGroup
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupInput'
+            example:
+              name: 8И61
+              training_direction_id: 1
+      responses:
+        '201':
+          description: Created
+
+  /api/groups/{id}:
+    get:
+      tags: [Groups]
+      summary: Get group by ID
+      operationId: getGroupById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Group details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Group'
+    put:
+      tags: [Groups]
+      summary: Update group
+      operationId: updateGroup
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/GroupInput'
+      responses:
+        '200':
+          description: Updated
+    delete:
+      tags: [Groups]
+      summary: Delete group
+      operationId: deleteGroup
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Deleted
+
+  # ==================== NOTIFICATION SERVICE ====================
+  /api/notifications:
+    get:
+      tags: [Notifications]
+      summary: Get notifications
+      description: Get all notifications with optional filters
+      operationId: getAllNotifications
+      parameters:
+        - name: user_id
+          in: query
+          description: Filter by user ID
+          schema:
+            type: integer
+        - name: unread_only
+          in: query
+          description: Show only unread notifications
+          schema:
+            type: boolean
+            default: false
+      responses:
+        '200':
+          description: List of notifications
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notification'
+    post:
+      tags: [Notifications]
+      summary: Create notification
+      operationId: createNotification
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/NotificationInput'
+            example:
+              user_id: 1
+              type: info
+              title: New roadmap published
+              message: Software Development Roadmap 2024 is now available
+              metadata: '{"roadmap_id": 5}'
+      responses:
+        '201':
+          description: Notification created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+
+  /api/notifications/{id}:
+    get:
+      tags: [Notifications]
+      summary: Get notification by ID
+      operationId: getNotificationById
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Notification details
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+    delete:
+      tags: [Notifications]
+      summary: Delete notification
+      operationId: deleteNotification
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '204':
+          description: Deleted
+
+  /api/notifications/{id}/read:
+    post:
+      tags: [Notifications]
+      summary: Mark notification as read
+      operationId: markNotificationAsRead
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: id
+          in: path
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: Marked as read
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Notification'
+
+  /api/notifications/read-all:
+    post:
+      tags: [Notifications]
+      summary: Mark all notifications as read
+      description: Marks all notifications for a user as read
+      operationId: markAllNotificationsAsRead
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: user_id
+          in: query
+          required: true
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: All marked as read
+
+  /api/events:
+    get:
+      tags: [Events]
+      summary: Get all events
+      description: Returns system events log
+      operationId: getAllEvents
+      parameters:
+        - name: event_type
+          in: query
+          description: Filter by event type
+          schema:
+            type: string
+          example: roadmap.created
+        - name: user_id
+          in: query
+          description: Filter by user ID
+          schema:
+            type: integer
+      responses:
+        '200':
+          description: List of events
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Event'
+    post:
+      tags: [Events]
+      summary: Create event
+      description: Log a system event
+      operationId: createEvent
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EventInput'
+            example:
+              event_type: roadmap.published
+              entity_id: 5
+              user_id: 1
+              data: '{"title": "Software Development Roadmap 2024"}'
+      responses:
+        '201':
+          description: Event logged
+
+  /api/email/send:
+    post:
+      tags: [Email]
+      summary: Send email
+      description: Sends email via SMTP and logs the result
+      operationId: sendEmail
+      security:
+        - BearerAuth: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmailSendRequest'
+            example:
+              to: student1@tpu.ru
+              subject: New Roadmap Available
+              body: Check out the new Software Development Roadmap!
+      responses:
+        '200':
+          description: Email sent successfully
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  status:
+                    type: string
+                    example: success
+                  message:
+                    type: string
+                    example: Email sent successfully
+        '500':
+          description: Failed to send email
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ErrorResponse'
+
+  /api/email/logs:
+    get:
+      tags: [Email]
+      summary: Get email logs
+      description: Returns history of sent emails
+      operationId: getEmailLogs
+      security:
+        - BearerAuth: []
+      parameters:
+        - name: limit
+          in: query
+          schema:
+            type: integer
+            default: 50
+          description: Number of logs to return
+      responses:
+        '200':
+          description: Email logs
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/EmailLog'
+
+  # ==================== HEALTH CHECKS ====================
+  /health:
+    get:
+      tags: [Health]
+      summary: Auth Service health check
+      description: Returns health status of Auth Service
+      operationId: authHealthCheck
+      responses:
+        '200':
+          description: Service is healthy
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HealthResponse'
+              example:
+                status: ok
+                service: auth-service
+
+components:
+  securitySchemes:
+    BearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+      description: |
+        JWT token obtained from /api/auth/login or /api/auth/register
+
+        Example: Bearer eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...
+
+  parameters:
+    SubjectId:
+      name: id
+      in: path
+      required: true
+      description: Subject ID
+      schema:
+        type: integer
+        format: int64
+      example: 1
+
+  schemas:
+    # ==================== AUTH MODELS ====================
+    User:
+      type: object
+      properties:
+        id:
+          type: integer
+          example: 1
+        email:
+          type: string
+          format: email
+          example: admin@tpu.ru
+        role:
+          type: string
+          enum: [admin, tutor, student]
+          example: admin
+        is_active:
+          type: boolean
+          example: true
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    LoginRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+          example: admin@tpu.ru
+        password:
+          type: string
+          format: password
+          minLength: 6
+          example: admin123
+
+    RegisterRequest:
+      type: object
+      required:
+        - email
+        - password
+      properties:
+        email:
+          type: string
+          format: email
+        password:
+          type: string
+          format: password
+          minLength: 6
+        role:
+          type: string
+          enum: [admin, tutor, student]
+          default: student
+
+    TokenResponse:
+      type: object
+      properties:
+        token:
+          type: string
+          description: JWT token valid for 24 hours
+          example: eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ1c2VyX2lkIjoxLCJlbWFpbCI6ImFkbWluQHRwdS5ydSIsInJvbGUiOiJhZG1pbiIsImV4cCI6MTcwMzY5MjgwMH0.xyz
+        user:
+          $ref: '#/components/schemas/User'
+
+    # ==================== ACADEMIC MODELS ====================
+    Subject:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+          example: 1
+        name:
+          type: string
+          maxLength: 200
+          example: Математический анализ
+
+    SubjectInput:
+      type: object
+      required:
+        - name
+      properties:
+        name:
+          type: string
+          maxLength: 200
+          example: Математический анализ
+
+    Specialization:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          maxLength: 200
+          example: Software Development
+        training_direction_id:
+          type: integer
+          format: int64
+        training_direction:
+          $ref: '#/components/schemas/TrainingDirection'
+
+    SpecializationInput:
+      type: object
+      required:
+        - name
+        - training_direction_id
+      properties:
+        name:
+          type: string
+          maxLength: 200
+        training_direction_id:
+          type: integer
+          format: int64
+
+    TrainingDirection:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          maxLength: 200
+          example: Software Engineering
+        duration:
+          type: integer
+          description: Duration in years
+          example: 4
+        qualification_level_id:
+          type: integer
+        qualification_level:
+          $ref: '#/components/schemas/QualificationLevel'
+
+    TrainingDirectionInput:
+      type: object
+      required:
+        - name
+        - duration
+        - qualification_level_id
+      properties:
+        name:
+          type: string
+        duration:
+          type: integer
+        qualification_level_id:
+          type: integer
+
+    QualificationLevel:
+      type: object
+      properties:
+        id:
+          type: integer
+        name:
+          type: string
+          example: Бакалавриат
+
+    RelationType:
+      type: object
+      properties:
+        id:
+          type: integer
+        code:
+          type: string
+          maxLength: 20
+          example: CORE
+        name:
+          type: string
+          maxLength: 200
+          example: Обязательная дисциплина
+
+    RelationTypeInput:
+      type: object
+      required:
+        - code
+        - name
+      properties:
+        code:
+          type: string
+        name:
+          type: string
+
+    # ==================== ROADMAP MODELS ====================
+    Roadmap:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        specialization_id:
+          type: integer
+          format: int64
+        title:
+          type: string
+          maxLength: 200
+          example: Software Development Roadmap 2024
+        description:
+          type: string
+          example: Complete learning path for software developers
+        version:
+          type: integer
+          description: Auto-incremented on updates
+          example: 1
+        is_published:
+          type: boolean
+          default: false
+
+    RoadmapInput:
+      type: object
+      required:
+        - specialization_id
+        - title
+      properties:
+        specialization_id:
+          type: integer
+          format: int64
+        title:
+          type: string
+        description:
+          type: string
+
+    RoadmapWithNodes:
+      allOf:
+        - $ref: '#/components/schemas/Roadmap'
+        - type: object
+          properties:
+            nodes:
+              type: array
+              items:
+                $ref: '#/components/schemas/RoadmapNode'
+
+    RoadmapNode:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        roadmap_id:
+          type: integer
+          format: int64
+        json_data:
+          type: object
+          description: Flexible JSONB structure for node data
+          example:
+            type: subject
+            subject_id: 1
+            x: 100
+            y: 200
+
+    # ==================== USER MODELS ====================
+    BaseTpuUser:
+      type: object
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        first_name:
+          type: string
+          maxLength: 100
+          example: Иван
+        last_name:
+          type: string
+          maxLength: 100
+          example: Иванов
+        middle_name:
+          type: string
+          maxLength: 100
+          example: Иванович
+        login:
+          type: string
+          maxLength: 10
+          example: iivanov
+        email:
+          type: string
+          format: email
+          example: iivanov@tpu.ru
+
+    Student:
+      type: object
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        base_user_uuid:
+          type: string
+          format: uuid
+        base_user:
+          $ref: '#/components/schemas/BaseTpuUser'
+        student_id_number:
+          type: string
+          maxLength: 200
+          example: STU-2024-001
+        education_type_id:
+          type: integer
+        group_id:
+          type: integer
+          format: int64
+        group:
+          $ref: '#/components/schemas/Group'
+
+    StudentInput:
+      type: object
+      required:
+        - base_user_uuid
+        - education_type_id
+        - group_id
+      properties:
+        base_user_uuid:
+          type: string
+          format: uuid
+        student_id_number:
+          type: string
+        education_type_id:
+          type: integer
+        group_id:
+          type: integer
+
+    Tutor:
+      type: object
+      properties:
+        uuid:
+          type: string
+          format: uuid
+        base_user_uuid:
+          type: string
+          format: uuid
+        base_user:
+          $ref: '#/components/schemas/BaseTpuUser'
+        personal_website_url:
+          type: string
+          maxLength: 350
+          example: https://example.com
+
+    TutorInput:
+      type: object
+      required:
+        - base_user_uuid
+      properties:
+        base_user_uuid:
+          type: string
+          format: uuid
+        personal_website_url:
+          type: string
+
+    Group:
+      type: object
+      properties:
+        id:
+          type: integer
+          format: int64
+        training_direction_id:
+          type: integer
+          format: int64
+        name:
+          type: string
+          maxLength: 20
+          example: 8И11
+
+    GroupInput:
+      type: object
+      required:
+        - name
+        - training_direction_id
+      properties:
+        name:
+          type: string
+        training_direction_id:
+          type: integer
+
+    # ==================== NOTIFICATION MODELS ====================
+    Notification:
+      type: object
+      properties:
+        id:
+          type: integer
+        user_id:
+          type: integer
+        type:
+          type: string
+          maxLength: 50
+          example: info
+        title:
+          type: string
+          maxLength: 200
+          example: New roadmap available
+        message:
+          type: string
+          example: Check out the latest roadmap
+        is_read:
+          type: boolean
+          default: false
+        metadata:
+          type: string
+          description: JSONB field for additional data
+          example: '{"roadmap_id": 5}'
+        created_at:
+          type: string
+          format: date-time
+        updated_at:
+          type: string
+          format: date-time
+
+    NotificationInput:
+      type: object
+      required:
+        - user_id
+        - type
+        - title
+        - message
+      properties:
+        user_id:
+          type: integer
+        type:
+          type: string
+        title:
+          type: string
+        message:
+          type: string
+        metadata:
+          type: string
+
+    Event:
+      type: object
+      properties:
+        id:
+          type: integer
+        event_type:
+          type: string
+          maxLength: 100
+          example: roadmap.created
+        entity_id:
+          type: integer
+          format: int64
+        user_id:
+          type: integer
+        data:
+          type: string
+          description: JSONB field
+        created_at:
+          type: string
+          format: date-time
+
+    EventInput:
+      type: object
+      required:
+        - event_type
+        - entity_id
+      properties:
+        event_type:
+          type: string
+        entity_id:
+          type: integer
+        user_id:
+          type: integer
+        data:
+          type: string
+
+    EmailLog:
+      type: object
+      properties:
+        id:
+          type: integer
+        to:
+          type: string
+          format: email
+        subject:
+          type: string
+        body:
+          type: string
+        status:
+          type: string
+          enum: [success, failed]
+        error:
+          type: string
+          nullable: true
+        sent_at:
+          type: string
+          format: date-time
+        created_at:
+          type: string
+          format: date-time
+
+    EmailSendRequest:
+      type: object
+      required:
+        - to
+        - subject
+        - body
+      properties:
+        to:
+          type: string
+          format: email
+        subject:
+          type: string
+          maxLength: 200
+        body:
+          type: string
+
+    # ==================== COMMON MODELS ====================
+    ErrorResponse:
+      type: object
+      properties:
+        error:
+          type: string
+          example: Error message description
+
+    HealthResponse:
+      type: object
+      properties:
+        status:
+          type: string
+          example: ok
+        service:
+          type: string
+          example: auth-service

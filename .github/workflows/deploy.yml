@@ -114,7 +114,7 @@ jobs:
           target: ${{ secrets.DEPLOY_PATH || '/opt/roadmap' }}
           strip_components: 0
           overwrite: true
-          rm: true
+          rm: false
 
       # Deploy to server
       - name: Deploy to Production Server
@@ -165,7 +165,7 @@ jobs:
             # Check health of services
             sleep 10
             for service in auth-service academic-service roadmap-service user-service notification-service; do
-              status=$(docker compose -f docker-compose.prod.yml ps $service --format json | jq -r '.[0].Health' 2>/dev/null || echo "unknown")
+              status=$(docker compose -f docker-compose.yml ps $service --format json | jq -r '.[0].Health' 2>/dev/null || echo "unknown")
               echo "$service: $status"
             done
 
