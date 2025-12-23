@@ -33,7 +33,7 @@ info:
     url: https://opensource.org/licenses/MIT
 
 servers:
-  - url: http://localhost
+  - url: http://45.151.31.9
     description: Local development server (via Traefik)
   - url: http://your-production-domain.com
     description: Production server

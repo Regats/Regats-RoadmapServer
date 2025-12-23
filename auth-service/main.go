@@ -51,11 +51,20 @@ func main() {
 		})
 	})
 
-	api := app.Group("/api/auth")
-	api.Post("/register", handlers.Register)
-	api.Post("/login", handlers.Login)
-	api.Post("/validate", handlers.ValidateToken)
-	api.Get("/profile", handlers.GetProfile)
+	// Auth endpoints согласно API_DOCUMENTATION.md
+	auth := app.Group("/api/auth")
+	auth.Post("/register", handlers.Register)
+	auth.Post("/login", handlers.Login)
+	auth.Post("/refresh", handlers.RefreshToken)
+	auth.Post("/logout", handlers.Logout)
+	auth.Post("/validate", handlers.ValidateToken)
+	auth.Get("/profile", handlers.GetProfile)
+
+	// Users endpoints согласно API_DOCUMENTATION.md
+	users := app.Group("/api/users")
+	users.Get("/me", handlers.GetCurrentUser)
+	users.Get("/:id", handlers.GetUserById)
+	users.Put("/:id", handlers.UpdateUser)
 
 	log.Printf("Auth Service starting on port %s", serverPort)
 	if err := app.Listen(":" + serverPort); err != nil {

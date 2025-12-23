@@ -53,35 +53,29 @@ func main() {
 
 	api := app.Group("/api")
 
-	// Subjects
+	// Subjects (Read-only)
 	subjects := api.Group("/subjects")
 	subjects.Get("/", handlers.GetSubjects)
 	subjects.Get("/:id", handlers.GetSubject)
-	subjects.Post("/", handlers.CreateSubject)
-	subjects.Put("/:id", handlers.UpdateSubject)
-	subjects.Delete("/:id", handlers.DeleteSubject)
 
-	// Specializations
+	// Specializations (Read-only)
 	specializations := api.Group("/specializations")
 	specializations.Get("/", handlers.GetSpecializations)
 	specializations.Get("/:id", handlers.GetSpecialization)
-	specializations.Post("/", handlers.CreateSpecialization)
-	specializations.Put("/:id", handlers.UpdateSpecialization)
-	specializations.Delete("/:id", handlers.DeleteSpecialization)
 
-	// Training Directions
+	// Training Directions (Read-only)
 	trainingDirections := api.Group("/training-directions")
 	trainingDirections.Get("/", handlers.GetTrainingDirections)
 	trainingDirections.Get("/:id", handlers.GetTrainingDirection)
-	trainingDirections.Post("/", handlers.CreateTrainingDirection)
-	trainingDirections.Put("/:id", handlers.UpdateTrainingDirection)
-	trainingDirections.Delete("/:id", handlers.DeleteTrainingDirection)
 
-	// Relation Types
+	// Relation Types (Read-only)
 	relationTypes := api.Group("/relation-types")
 	relationTypes.Get("/", handlers.GetRelationTypes)
 	relationTypes.Get("/:id", handlers.GetRelationType)
-	relationTypes.Post("/", handlers.CreateRelationType)
+
+	// Qualification Levels
+	qualificationLevels := api.Group("/qualification-levels")
+	qualificationLevels.Get("/", handlers.GetQualificationLevels)
 
 	log.Printf("Academic Service starting on port %s", serverPort)
 	if err := app.Listen(":" + serverPort); err != nil {

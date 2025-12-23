@@ -164,3 +164,55 @@ func generateToken(userID uint, email, role string) (string, error) {
 	token := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return token.SignedString(JWTSecret)
 }
+
+// RefreshToken - обновление access token согласно API_DOCUMENTATION.md
+func RefreshToken(c *fiber.Ctx) error {
+	var req struct {
+		RefreshToken string `json:"refreshToken"`
+	}
+
+	if err := c.BodyParser(&req); err != nil {
+		return c.Status(fiber.StatusBadRequest).JSON(fiber.Map{
+			"error": "Invalid request body",
+		})
+	}
+
+	// TODO: Реализовать валидацию refresh token
+	// Пока просто генерируем новый access token
+	// В продакшене нужно проверять refresh token в БД
+
+	// Парсим refresh token чтобы получить user_id
+	claims := &Claims{}
+	token, err := jwt.ParseWithClaims(req.RefreshToken, claims, func(token *jwt.Token) (interface{}, error) {
+		return JWTSecret, nil
+	})
+
+	if err != nil || !token.Valid {
+		return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
+			"error": "Invalid refresh token",
+		})
+	}
+
+	// Генерируем новый access token
+	newToken, err := generateToken(claims.UserID, claims.Email, claims.Role)
+	if err != nil {
+		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
+			"error": "Failed to generate token",
+		})
+	}
+
+	return c.JSON(fiber.Map{
+		"token":     newToken,
+		"expiresIn": 3600,
+	})
+}
+
+// Logout - выход из системы согласно API_DOCUMENTATION.md
+func Logout(c *fiber.Ctx) error {
+	// TODO: Реализовать инвалидацию токенов
+	// В продакшене нужно добавить токены в blacklist в Redis или БД
+
+	return c.JSON(fiber.Map{
+		"message": "Successfully logged out",
+	})
+}

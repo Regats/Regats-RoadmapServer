@@ -8,18 +8,38 @@ import (
 )
 
 func GetSubjects(c *fiber.Ctx) error {
-	var subjects []models.Subject
+	// Query parameters для фильтрации согласно API_DOCUMENTATION.md
+	specializationID := c.Query("specialization_id")
+	semester := c.Query("semester")
+	relationTypeID := c.Query("relation_type_id")
 
-	if err := database.DB.Find(&subjects).Error; err != nil {
+	query := database.DB.Model(&models.Subject{})
+
+	// Если есть фильтры, делаем JOIN с subject_specialization_relations
+	if specializationID != "" || semester != "" || relationTypeID != "" {
+		query = query.Joins("JOIN subject_specialization_relations ON subjects.id = subject_specialization_relations.subject_id")
+
+		if specializationID != "" {
+			query = query.Where("subject_specialization_relations.specialization_id = ?", specializationID)
+		}
+		if semester != "" {
+			query = query.Where("subject_specialization_relations.semester = ?", semester)
+		}
+		if relationTypeID != "" {
+			query = query.Where("subject_specialization_relations.relation_type_id = ?", relationTypeID)
+		}
+
+		query = query.Distinct()
+	}
+
+	var subjects []models.Subject
+	if err := query.Find(&subjects).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to fetch subjects",
 		})
 	}
 
-	return c.JSON(fiber.Map{
-		"success": true,
-		"data":    subjects,
-	})
+	return c.JSON(subjects)
 }
 
 func GetSubject(c *fiber.Ctx) error {
@@ -32,9 +52,37 @@ func GetSubject(c *fiber.Ctx) error {
 		})
 	}
 
+	// Получаем связи со специализациями
+	var relations []models.SubjectSpecializationRelation
+	database.DB.Where("subject_id = ?", id).
+		Preload("RelationType").
+		Find(&relations)
+
+	// Формируем массив specializations согласно API_DOCUMENTATION.md
+	type SpecializationInfo struct {
+		SpecializationID uint64 `json:"specializationId"`
+		Semester         uint16 `json:"semester"`
+		Credits          uint16 `json:"credits"`
+		RelationType     string `json:"relationType"`
+	}
+	specializations := make([]SpecializationInfo, len(relations))
+	for i, rel := range relations {
+		specializations[i] = SpecializationInfo{
+			SpecializationID: rel.SpecializationID,
+			Semester:         rel.Semester,
+			Credits:          rel.Credits,
+			RelationType:     rel.RelationType.Code,
+		}
+	}
+
+	// TODO: Получить tutors из user-service через HTTP запрос
+	tutors := []interface{}{}
+
 	return c.JSON(fiber.Map{
-		"success": true,
-		"data":    subject,
+		"id":              subject.ID,
+		"name":            subject.Name,
+		"specializations": specializations,
+		"tutors":          tutors,
 	})
 }
 

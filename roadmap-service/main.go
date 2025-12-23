@@ -54,16 +54,16 @@ func main() {
 
 	api := app.Group("/api")
 
+	// Roadmaps - работа по specializationId согласно API_DOCUMENTATION.md
 	roadmaps := api.Group("/roadmaps")
-	roadmaps.Get("/", handlers.GetRoadmaps)
-	roadmaps.Get("/:id", handlers.GetRoadmap)
-	roadmaps.Post("/", handlers.CreateRoadmap)
-	roadmaps.Put("/:id", handlers.UpdateRoadmap)
-	roadmaps.Delete("/:id", handlers.DeleteRoadmap)
-	roadmaps.Post("/:id/publish", handlers.PublishRoadmap)
+	roadmaps.Get("/:specializationId", handlers.GetRoadmapBySpecialization)
+	roadmaps.Put("/:specializationId", handlers.SaveRoadmap)
+	roadmaps.Delete("/:specializationId", handlers.DeleteRoadmapBySpecialization)
+	roadmaps.Get("/:specializationId/export", handlers.ExportRoadmap)
 
+	// WebSocket для real-time collaboration
 	app.Use("/ws", handlers.WebSocketUpgrade)
-	app.Get("/ws/roadmap/:id", websocket.New(handlers.WebSocketHandler))
+	app.Get("/ws/roadmap/:specializationId", websocket.New(handlers.WebSocketHandler))
 
 	log.Printf("Roadmap Service starting on port %s", serverPort)
 	if err := app.Listen(":" + serverPort); err != nil {

@@ -8,18 +8,49 @@ import (
 )
 
 func GetTrainingDirections(c *fiber.Ctx) error {
-	var directions []models.TrainingDirection
+	// Фильтр по qualification_level_id согласно API_DOCUMENTATION.md
+	qualificationLevelID := c.Query("qualification_level_id")
 
-	if err := database.DB.Preload("QualificationLevel").Find(&directions).Error; err != nil {
+	query := database.DB.Preload("QualificationLevel")
+
+	if qualificationLevelID != "" {
+		query = query.Where("qualification_level_id = ?", qualificationLevelID)
+	}
+
+	var directions []models.TrainingDirection
+	if err := query.Find(&directions).Error; err != nil {
 		return c.Status(fiber.StatusInternalServerError).JSON(fiber.Map{
 			"error": "Failed to fetch training directions",
 		})
 	}
 
-	return c.JSON(fiber.Map{
-		"success": true,
-		"data":    directions,
-	})
+	// Формируем ответ согласно документации с specializationsCount
+	type TrainingDirectionResponse struct {
+		ID                   uint64 `json:"id"`
+		Name                 string `json:"name"`
+		Code                 string `json:"code"`
+		Duration             uint16 `json:"duration"`
+		QualificationLevel   models.QualificationLevel `json:"qualificationLevel"`
+		SpecializationsCount int    `json:"specializationsCount"`
+	}
+
+	response := make([]TrainingDirectionResponse, len(directions))
+	for i, dir := range directions {
+		// Подсчитываем количество специализаций
+		var count int64
+		database.DB.Model(&models.Specialization{}).Where("training_direction_id = ?", dir.ID).Count(&count)
+
+		response[i] = TrainingDirectionResponse{
+			ID:                   dir.ID,
+			Name:                 dir.Name,
+			Code:                 "", // TODO: добавить поле Code в модель TrainingDirection
+			Duration:             dir.Duration,
+			QualificationLevel:   dir.QualificationLevel,
+			SpecializationsCount: int(count),
+		}
+	}
+
+	return c.JSON(response)
 }
 
 func GetTrainingDirection(c *fiber.Ctx) error {
@@ -32,9 +63,34 @@ func GetTrainingDirection(c *fiber.Ctx) error {
 		})
 	}
 
+	// Получаем специализации для этого направления
+	var specializations []models.Specialization
+	database.DB.Where("training_direction_id = ?", id).Find(&specializations)
+
+	// Формируем массив специализаций согласно документации
+	type SpecializationInfo struct {
+		ID   uint64 `json:"id"`
+		Name string `json:"name"`
+	}
+
+	specs := make([]SpecializationInfo, len(specializations))
+	for i, spec := range specializations {
+		specs[i] = SpecializationInfo{
+			ID:   spec.ID,
+			Name: spec.Name,
+		}
+	}
+
 	return c.JSON(fiber.Map{
-		"success": true,
-		"data":    direction,
+		"id":       direction.ID,
+		"name":     direction.Name,
+		"code":     "", // TODO: добавить поле
+		"duration": direction.Duration,
+		"qualificationLevel": fiber.Map{
+			"id":   direction.QualificationLevel.ID,
+			"name": direction.QualificationLevel.Name,
+		},
+		"specializations": specs,
 	})
 }
 

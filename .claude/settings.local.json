@@ -7,7 +7,8 @@
       "Bash(git restore:*)",
       "Bash(git commit:*)",
       "Bash(git push)",
-      "Bash(dir \"D:\\\\Project-RoadMap\\\\Server Go\\\\microservices\")"
+      "Bash(dir \"D:\\\\Project-RoadMap\\\\Server Go\\\\microservices\")",
+      "Bash(go build:*)"
     ]
   }
 }
