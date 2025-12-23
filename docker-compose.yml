@@ -10,7 +10,7 @@ volumes:
   postgres-notification-data:
   redis-data:
   rabbitmq-data:
-
+name: regats-roadmap
 services:
   # Infrastructure Services
   traefik:
@@ -31,15 +31,15 @@ services:
       - roadmap-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "traefik", "healthcheck"]
-      interval: 30s
-      timeout: 10s
+      test: ["CMD", "traefik", "healthcheck", "--ping"]
+      interval: 10s
+      timeout: 5s
       retries: 3
+      start_period: 30s
 
   # Databases
   postgres-auth:
     image: postgres:16-alpine
-    container_name: postgres-auth
     environment:
       POSTGRES_DB: ${AUTH_DB_NAME:-auth_db}
       POSTGRES_USER: ${AUTH_DB_USER:-postgres}
@@ -59,7 +59,6 @@ services:
 
   postgres-academic:
     image: postgres:16-alpine
-    container_name: postgres-academic
     environment:
       POSTGRES_DB: ${ACADEMIC_DB_NAME:-academic_db}
       POSTGRES_USER: ${ACADEMIC_DB_USER:-postgres}
@@ -79,7 +78,6 @@ services:
 
   postgres-roadmap:
     image: postgres:16-alpine
-    container_name: postgres-roadmap
     environment:
       POSTGRES_DB: ${ROADMAP_DB_NAME:-roadmap_db}
       POSTGRES_USER: ${ROADMAP_DB_USER:-postgres}
@@ -99,7 +97,6 @@ services:
 
   postgres-user:
     image: postgres:16-alpine
-    container_name: postgres-user
     environment:
       POSTGRES_DB: ${USER_DB_NAME:-user_db}
       POSTGRES_USER: ${USER_DB_USER:-postgres}
@@ -119,7 +116,6 @@ services:
 
   postgres-notification:
     image: postgres:16-alpine
-    container_name: postgres-notification
     environment:
       POSTGRES_DB: ${NOTIFICATION_DB_NAME:-notification_db}
       POSTGRES_USER: ${NOTIFICATION_DB_USER:-postgres}
@@ -139,7 +135,6 @@ services:
 
   redis:
     image: redis:7-alpine
-    container_name: redis-cache
     ports:
       - "6379:6379"
     volumes:
@@ -155,7 +150,6 @@ services:
 
   rabbitmq:
     image: rabbitmq:3-management-alpine
-    container_name: rabbitmq
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-guest}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASSWORD}
@@ -176,7 +170,6 @@ services:
   # Microservices - using images from GitHub Container Registry
   auth-service:
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-auth:${TAG:-latest}
-    container_name: auth-service
     environment:
       DB_HOST: postgres-auth
       DB_PORT: 5432
@@ -198,10 +191,11 @@ services:
       - roadmap-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "--quiet", "--tries=1", "--spider", "http://localhost:8081/health"]
-      interval: 30s
-      timeout: 10s
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8081/health"]
+      interval: 10s
+      timeout: 5s
       retries: 3
+      start_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.auth.rule=PathPrefix(`/api/auth`)"
@@ -210,7 +204,6 @@ services:
 
   academic-service:
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-academic:${TAG:-latest}
-    container_name: academic-service
     environment:
       DB_HOST: postgres-academic
       DB_PORT: 5432
@@ -231,10 +224,11 @@ services:
       - roadmap-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "--quiet", "--tries=1", "--spider", "http://localhost:8082/health"]
-      interval: 30s
-      timeout: 10s
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8082/health"]
+      interval: 10s
+      timeout: 5s
       retries: 3
+      start_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.academic.rule=PathPrefix(`/api/subjects`) || PathPrefix(`/api/specializations`) || PathPrefix(`/api/training-directions`) || PathPrefix(`/api/relation-types`)"
@@ -243,7 +237,6 @@ services:
 
   roadmap-service:
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-roadmap:${TAG:-latest}
-    container_name: roadmap-service
     environment:
       DB_HOST: postgres-roadmap
       DB_PORT: 5432
@@ -266,10 +259,11 @@ services:
       - roadmap-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "--quiet", "--tries=1", "--spider", "http://localhost:8083/health"]
-      interval: 30s
-      timeout: 10s
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8083/health"]
+      interval: 10s
+      timeout: 5s
       retries: 3
+      start_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.roadmap.rule=PathPrefix(`/api/roadmaps`) || PathPrefix(`/ws/roadmap`)"
@@ -278,7 +272,6 @@ services:
 
   user-service:
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-user:${TAG:-latest}
-    container_name: user-service
     environment:
       DB_HOST: postgres-user
       DB_PORT: 5432
@@ -295,10 +288,11 @@ services:
       - roadmap-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "--quiet", "--tries=1", "--spider", "http://localhost:8084/health"]
-      interval: 30s
-      timeout: 10s
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8084/health"]
+      interval: 10s
+      timeout: 5s
       retries: 3
+      start_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.user.rule=PathPrefix(`/api/students`) || PathPrefix(`/api/tutors`) || PathPrefix(`/api/groups`)"
@@ -307,7 +301,6 @@ services:
 
   notification-service:
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-notification:${TAG:-latest}
-    container_name: notification-service
     environment:
       DB_HOST: postgres-notification
       DB_PORT: 5432
@@ -334,10 +327,11 @@ services:
       - roadmap-network
     restart: unless-stopped
     healthcheck:
-      test: ["CMD", "curl", "--quiet", "--tries=1", "--spider", "http://localhost:8085/health"]
-      interval: 30s
-      timeout: 10s
+      test: ["CMD", "wget", "--quiet", "--tries=1", "--spider", "http://127.0.0.1:8085/health"]
+      interval: 10s
+      timeout: 5s
       retries: 3
+      start_period: 30s
     labels:
       - "traefik.enable=true"
       - "traefik.http.routers.notification.rule=PathPrefix(`/api/notifications`) || PathPrefix(`/api/events`) || PathPrefix(`/api/email`)"

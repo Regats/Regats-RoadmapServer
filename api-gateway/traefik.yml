@@ -23,3 +23,6 @@ log:
 
 accessLog:
   filePath: "/var/log/traefik/access.log"
+
+ping:
+  entryPoint: "traefik"
