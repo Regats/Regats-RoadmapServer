@@ -167,8 +167,11 @@ services:
       timeout: 10s
       retries: 5
 
-  # Microservices - using images from GitHub Container Registry
+  # Microservices
   auth-service:
+    build:
+      context: ./auth-service
+      dockerfile: Dockerfile
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-auth:${TAG:-latest}
     environment:
       DB_HOST: postgres-auth
@@ -203,6 +206,9 @@ services:
       - "traefik.http.services.auth.loadbalancer.server.port=8081"
 
   academic-service:
+    build:
+      context: ./academic-service
+      dockerfile: Dockerfile
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-academic:${TAG:-latest}
     environment:
       DB_HOST: postgres-academic
@@ -236,6 +242,9 @@ services:
       - "traefik.http.services.academic.loadbalancer.server.port=8082"
 
   roadmap-service:
+    build:
+      context: ./roadmap-service
+      dockerfile: Dockerfile
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-roadmap:${TAG:-latest}
     environment:
       DB_HOST: postgres-roadmap
@@ -271,6 +280,9 @@ services:
       - "traefik.http.services.roadmap.loadbalancer.server.port=8083"
 
   user-service:
+    build:
+      context: ./user-service
+      dockerfile: Dockerfile
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-user:${TAG:-latest}
     environment:
       DB_HOST: postgres-user
@@ -300,6 +312,9 @@ services:
       - "traefik.http.services.user.loadbalancer.server.port=8084"
 
   notification-service:
+    build:
+      context: ./notification-service
+      dockerfile: Dockerfile
     image: ${REGISTRY:-ghcr.io}/${IMAGE_PREFIX:-yourorg/roadmap}-notification:${TAG:-latest}
     environment:
       DB_HOST: postgres-notification
